@@ -1,36 +1,32 @@
 from backend.database import conectar
 
-def cria_cliente(id, nome, email, telefone, senha_hash, preferencias, id_tipo ):
+def cria_cliente(nome, email, telefone, senha_hash, preferencias):
     connection = conectar()
 
-    if connection is None:
-        return None
-
     cursor = None
-    id_tipo = 2 
     try:
         cursor = connection.cursor()
         cursor.execute("""
-        INSERT INTO usuarios (id, nome, senha_hash, preferencia_contato, id_tipo_usuario)
-        VALUES (%s, %s, %s, %s, %s)
-        """,(id, nome, senha_hash, preferencias, id_tipo))
+        INSERT INTO usuarios (nome, senha_hash, preferencia_contato, id_tipo_usuario)
+        VALUES (%s, %s, %s, %s)
+        """, (nome, senha_hash, preferencias, 2))
 
-        id_usuario = cursor.fetchone()[0]
+        id_usuario = cursor.lastrowid
 
         cursor.execute("""
         INSERT INTO dados_usuarios (id_usuario, email, telefone)
         VALUES (%s, %s, %s)
-        """,(id_usuario, email, telefone))
+        """, (id_usuario, email, telefone))
 
         connection.commit()
         return id_usuario
-    except Exception as e:
-        print(f"Erro ao criar cliente: {e}")
+    except Exception:
         connection.rollback()
-        return e
+        raise
 
     finally:
-        cursor.close()
+        if cursor is not None:
+            cursor.close()
         connection.close()
 
 
@@ -100,7 +96,7 @@ def deleta_usuario(id):
         connection.close()
 
 
-def envia_interesse( id_interessado,id_usuario, descricao, status):
+def envia_interesse(id_usuario, descricao):
     connection = conectar()
 
     if connection is None:
@@ -110,9 +106,9 @@ def envia_interesse( id_interessado,id_usuario, descricao, status):
     try:
         cursor = connection.cursor()
         cursor.execute("""
-        INSERT INTO interessados (id, id_usuario, descricao, status)
-        VALUES (%s, %s, %s, %s)
-        """, (id_interessado, id_usuario, descricao, status))
+        INSERT INTO interessados (id_usuario, descricao)
+        VALUES (%s, %s)
+        """, (id_usuario, descricao))
 
         connection.commit()
         return True

@@ -7,6 +7,10 @@ CREATE TABLE tipo_usuario (
     tipo_usuario VARCHAR(30) NOT NULL UNIQUE
 );
 
+INSERT INTO tipo_usuario (id, tipo_usuario) VALUES
+    (1, 'Administrador'),
+    (2, 'Cliente');
+
 
 -- ==========================================
 -- 2. TABELA: USUARIOS
@@ -16,6 +20,7 @@ CREATE TABLE usuarios (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     senha_hash VARCHAR(255) NOT NULL,
+    preferencia_contato VARCHAR(255) NOT NULL,
     id_tipo_usuario INT NOT NULL,
     data_cadastro DATETIME DEFAULT CURRENT_TIMESTAMP,
 

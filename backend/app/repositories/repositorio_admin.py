@@ -335,3 +335,5 @@ def busca_atendimentos_idAdm(id_adm):
     finally:
         cursor.close()
         connection.close()
+
+

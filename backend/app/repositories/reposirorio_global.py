@@ -56,4 +56,27 @@ def verifica_email_existente(email):
         connection.close()
 
 
-        
+def busca_usuarios_por_id(id_usuario):
+    connection = conectar()
+
+    if connection is None:
+        return None
+
+    cursor = None
+    try:
+        cursor = connection.cursor()
+        cursor.execute("""
+        SELECT * FROM usuarios
+        WHERE id = %s
+        """, (id_usuario,))
+
+        resultado = cursor.fetchone()
+        return resultado
+    
+    except Exception as e:
+        print(f"Erro ao buscar usuário por id: {e}")
+        return e
+
+    finally:
+        cursor.close()
+        connection.close()
