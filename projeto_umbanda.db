@@ -19,7 +19,6 @@ INSERT INTO tipo_usuario (id, tipo_usuario) VALUES
 CREATE TABLE usuarios (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
-    senha_hash VARCHAR(255) NOT NULL,
     preferencia_contato VARCHAR(255) NOT NULL,
     id_tipo_usuario INT NOT NULL,
     data_cadastro DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -30,7 +29,23 @@ CREATE TABLE usuarios (
 
 
 -- ==========================================
--- 3. TABELA: DADOS_USUARIOS
+-- 3. TABELA: Admin
+-- ==========================================
+
+CREATE TABLE admin (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    senha_hash VARCHAR(255) NOT NULL,
+    id_tipo_usuario INT NOT NULL,
+    data_cadastro DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (id_tipo_usuario)
+        REFERENCES tipo_usuario(id)
+);
+
+
+-- ==========================================
+-- 4. TABELA: DADOS_USUARIOS
 -- ==========================================
 
 CREATE TABLE dados_usuarios (
@@ -46,7 +61,7 @@ CREATE TABLE dados_usuarios (
 
 
 -- ==========================================
--- 4. TABELA: INTERESSADOS
+-- 5. TABELA: INTERESSADOS
 -- ==========================================
 
 CREATE TABLE interessados (
@@ -62,7 +77,7 @@ CREATE TABLE interessados (
 
 
 -- ==========================================
--- 5. TABELA: ATENDIMENTO
+-- 6. TABELA: ATENDIMENTO
 -- ==========================================
 
 CREATE TABLE atendimento (
@@ -74,9 +89,8 @@ CREATE TABLE atendimento (
     resultado TEXT,
 
     FOREIGN KEY (id_adm)
-        REFERENCES usuarios(id),
+        REFERENCES admin(id),
 
     FOREIGN KEY (id_interessado)
         REFERENCES interessados(id)
 );
-

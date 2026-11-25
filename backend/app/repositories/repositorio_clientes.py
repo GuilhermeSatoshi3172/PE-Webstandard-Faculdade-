@@ -1,15 +1,15 @@
 from backend.database import conectar
 
-def cria_cliente(nome, email, telefone, senha_hash, preferencias):
+def cria_cliente(nome, email, telefone, preferencias):
     connection = conectar()
 
     cursor = None
     try:
         cursor = connection.cursor()
         cursor.execute("""
-        INSERT INTO usuarios (nome, senha_hash, preferencia_contato, id_tipo_usuario)
-        VALUES (%s, %s, %s, %s)
-        """, (nome, senha_hash, preferencias, 2))
+        INSERT INTO usuarios (nome, preferencia_contato, id_tipo_usuario)
+        VALUES (%s, %s, %s)
+        """, (nome, preferencias, 2))
 
         id_usuario = cursor.lastrowid
 
@@ -39,6 +39,13 @@ def atualiza_cliente(id, nome, email, preferencias, telefone):
     cursor = None
     try:
         cursor = connection.cursor()
+        cursor.execute("""
+        SELECT id FROM usuarios
+        WHERE id = %s
+        """, (id,))
+        if cursor.fetchone() is None:
+            return False
+
         cursor.execute("""
         UPDATE usuarios
         SET nome = %s, preferencia_contato = %s
@@ -73,6 +80,13 @@ def deleta_usuario(id):
     cursor = None
     try:
         cursor = connection.cursor()
+        cursor.execute("""
+        SELECT id FROM usuarios
+        WHERE id = %s
+        """, (id,))
+        if cursor.fetchone() is None:
+            return False
+
         cursor.execute("""
         DELETE FROM dados_usuarios
         WHERE id_usuario = %s
@@ -133,13 +147,20 @@ def deleta_interesse(id_interessado):
     try:
         cursor = connection.cursor()
         cursor.execute("""
+        SELECT id FROM interessados
+        WHERE id = %s
+        """, (id_interessado,))
+        if cursor.fetchone() is None:
+            return False
+
+        cursor.execute("""
         DELETE FROM interessados
         WHERE id = %s
         """, (id_interessado,))
 
         connection.commit()
         return True
-    
+
     except Exception as e:
         print(f"Erro ao deletar interessado: {e}")
         connection.rollback()
@@ -184,15 +205,15 @@ def lista_interesses(id_usuario):
 
     cursor = None
     try:
-        cursor = connection.cursor()
+        cursor = connection.cursor(dictionary=True)
         cursor.execute("""
-        SELECT * FROM interessados
+        SELECT id, id_usuario, descricao
+        FROM interessados
         WHERE id_usuario = %s
         """, (id_usuario,))
 
-        resultado = cursor.fetchall()
-        return resultado
-    
+        return cursor.fetchall()
+
     except Exception as e:
         print(f"Erro ao listar interesses: {e}")
         return e

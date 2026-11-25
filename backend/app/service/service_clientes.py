@@ -3,15 +3,14 @@ import bcrypt
 from backend.app.repositories import repositorio_clientes
 
 
-def cadastrar_usuario(nome, email, senha, preferencias, telefone):
-    senha_hash = bcrypt.hashpw(senha.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+def cadastrar_usuario(nome, email, preferencias, telefone):
     return repositorio_clientes.cria_cliente(
         nome=nome,
         email=email,
         telefone=telefone,
-        senha_hash=senha_hash,
         preferencias=preferencias,
     )
+
 
 def atualizar_usuario(id, nome, email, preferencias, telefone):
     return repositorio_clientes.atualiza_cliente(

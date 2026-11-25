@@ -1,7 +1,7 @@
 from backend.database import conectar
 
 
-def realiza_login(email, senha_hash):
+def realiza_login(email, senha_hash=None):
     connection = conectar()
 
     if connection is None:
@@ -9,13 +9,12 @@ def realiza_login(email, senha_hash):
 
     cursor = None
     try:
-        cursor = connection.cursor()
+        cursor = connection.cursor(dictionary=True)
         cursor.execute("""
-        SELECT u.id, u.nome, u.preferencia_contato, u.id_tipo_usuario
-        FROM usuarios u
-        JOIN dados_usuarios d ON u.id = d.id_usuario
-        WHERE d.email = %s AND u.senha_hash = %s
-        """, (email, senha_hash))
+        SELECT a.id, a.nome, a.email, a.senha_hash, a.id_tipo_usuario
+        FROM admin a
+        WHERE a.email = %s
+        """, (email,))
 
         resultado = cursor.fetchone()
         return resultado
@@ -40,7 +39,7 @@ def verifica_email_existente(email):
         cursor = connection.cursor()
         cursor.execute("""
         SELECT COUNT(*)
-        FROM dados_usuarios
+        FROM admin
         WHERE email = %s
         """, (email,))
 
