@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Cultural — PE Webstandard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-stone-50 text-stone-900 min-h-screen">
+  <header class="bg-white border-b border-stone-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-stone-900">Portal de Eventos Culturais</h1>
+        <p class="text-xs text-stone-500">Conectado a <span id="apiUrlLabel" class="font-mono">http://localhost:8000</span></p>
+      </div>
+      <nav class="flex flex-wrap items-center gap-2">
+        <button id="tabVitrine" onclick="switchTab('vitrine')" class="px-4 py-2 rounded-lg text-sm font-medium bg-amber-600 text-white">
+          Vitrine Cultural
+        </button>
+        <button id="tabParticipante" onclick="switchTab('participante')" class="px-4 py-2 rounded-lg text-sm font-medium bg-stone-100 text-stone-700 hover:bg-stone-200">
+          Meu Perfil &amp; Interesses
+        </button>
+        <button id="tabAdmin" onclick="switchTab('admin')" class="px-4 py-2 rounded-lg text-sm font-medium bg-stone-100 text-stone-700 hover:bg-stone-200">
+          Painel Admin
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <div id="feedbackBanner" class="hidden mb-6 p-4 rounded-xl text-sm font-medium"></div>
+
+    <!-- ABA 1: VITRINE CULTURAL -->
+    <section id="viewVitrine" class="space-y-6">
+      <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-amber-700">Agenda &amp; Vivências</span>
+          <h2 class="text-2xl font-bold text-stone-900 mt-1">Encontros, rodas culturais e oficinas</h2>
+          <p class="text-sm text-stone-600 mt-1">
+            Escolha uma atividade para enviar seu interesse diretamente ao back-end (<code class="text-xs bg-stone-100 px-1.5 py-0.5 rounded">POST /usuarios/interesses</code>).
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="buscaEvento" oninput="renderEventos()" type="text" placeholder="Buscar evento..." class="rounded-lg border border-stone-300 px-3 py-2 text-sm" />
+          <select id="filtroCategoria" onchange="renderEventos()" class="rounded-lg border border-stone-300 px-3 py-2 text-sm bg-white">
+            <option value="todas">Todas as categorias</option>
+            <option value="Música">Música</option>
+            <option value="Oficina">Oficina</option>
+            <option value="Roda de Conversa">Roda de Conversa</option>
+            <option value="Gastronomia">Gastronomia</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="gridEventos" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ABA 2: PARTICIPANTE -->
+    <section id="viewParticipante" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold">Cadastro / Dados do Usuário</h2>
+          <span id="badgeUsuarioId" class="text-xs px-2.5 py-1 rounded-full bg-stone-100 text-stone-600">Sem ID ativo</span>
+        </div>
+
+        <form id="formUsuario" class="space-y-3">
+          <input type="hidden" id="usuarioId" />
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Nome</label>
+            <input id="uNome" type="text" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" placeholder="Nome completo" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1">E-mail</label>
+              <input id="uEmail" type="email" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" placeholder="usuario@email.com" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1">Telefone (máx. 15 no PUT)</label>
+              <input id="uTelefone" type="text" required maxlength="15" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" placeholder="11999998888" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Senha</label>
+            <input id="uSenha" type="password" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" placeholder="••••••••" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Preferência de contato / interesses</label>
+            <input id="uPreferencias" type="text" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" placeholder="WhatsApp, e-mail, cultura popular..." />
+          </div>
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button type="submit" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium">
+              Cadastrar
+            </button>
+            <button type="button" onclick="atualizarUsuario()" class="px-4 py-2 rounded-lg bg-stone-800 hover:bg-stone-900 text-white text-sm font-medium">
+              Atualizar Perfil
+            </button>
+            <button type="button" onclick="excluirUsuario()" class="px-4 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-medium">
+              Excluir Perfil
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-4">
+        <h2 class="text-lg font-semibold">Enviar &amp; Gerenciar Interesse</h2>
+        <form id="formInteresse" class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">ID do Usuário</label>
+            <input id="iIdUsuario" type="number" min="1" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">Descrição do interesse</label>
+            <textarea id="iDescricao" rows="3" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" placeholder="Descreva o evento ou atividade do seu interesse..."></textarea>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium">
+              Enviar Interesse
+            </button>
+            <button type="button" onclick="carregarInteressesUsuario()" class="px-4 py-2 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 text-sm font-medium">
+              Listar Interesses
+            </button>
+          </div>
+        </form>
+
+        <div class="border-t border-stone-100 pt-4">
+          <h3 class="text-sm font-semibold text-stone-700 mb-2">Meus Interesses</h3>
+          <ul id="listaInteressesUsuario" class="space-y-2 text-sm text-stone-600">
+            <li class="text-stone-400">Nenhum interesse carregado.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: ADMIN -->
+    <section id="viewAdmin" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-semibold">Login Admin</h2>
+            <span id="adminSessaoBadge" class="text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Desconectado</span>
+          </div>
+          <form id="formLoginAdmin" class="space-y-3">
+            <input id="admEmail" type="email" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" placeholder="E-mail do admin" />
+            <input id="admSenha" type="password" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" placeholder="Senha" />
+            <button type="submit" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium">
+              Entrar
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-4">
+          <h2 class="text-lg font-semibold">Cadastrar Novo Admin</h2>
+          <form id="formCriarAdmin" class="space-y-3">
+            <input id="novoAdmNome" type="text" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" placeholder="Nome do administrador" />
+            <input id="novoAdmEmail" type="email" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" placeholder="E-mail" />
+            <input id="novoAdmSenha" type="password" minlength="6" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" placeholder="Senha (mín. 6 caracteres)" />
+            <button type="submit" class="px-4 py-2 rounded-lg bg-stone-800 hover:bg-stone-900 text-white text-sm font-medium">
+              Criar Admin
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-semibold">Interesses Cadastrados</h3>
+            <button onclick="carregarTodosInteresses()" class="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-medium">
+              Atualizar
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <input id="filtroNomeInteresse" type="text" class="flex-1 rounded-lg border border-stone-300 px-3 py-1.5 text-sm" placeholder="Nome do usuário..." />
+            <button onclick="buscarInteressePorNome()" class="px-3 py-1.5 rounded-lg bg-stone-800 text-white text-xs font-medium">
+              Buscar
+            </button>
+          </div>
+          <div id="adminInteressesContainer" class="space-y-2 text-sm">
+            <p class="text-stone-400">Clique em Atualizar para carregar.</p>
+          </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm space-y-4">
+          <h3 class="text-base font-semibold">Atender Interesse</h3>
+          <form id="formAtendimento" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <input id="atIdAdm" type="number" min="1" required placeholder="ID Admin" class="rounded-lg border border-stone-300 px-3 py-2 text-sm" />
+              <input id="atIdInteressado" type="number" min="1" required placeholder="ID Interessado" class="rounded-lg border border-stone-300 px-3 py-2 text-sm" />
+            </div>
+            <select id="atStatus" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm bg-white">
+              <option value="pendente">pendente</option>
+              <option value="em_atendimento">em_atendimento</option>
+              <option value="concluido">concluido</option>
+              <option value="cancelado">cancelado</option>
+            </select>
+            <input id="atResultado" type="text" required placeholder="Resultado / observação do atendimento" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium">
+              Registrar Atendimento
+            </button>
+          </form>
+
+          <div class="border-t border-stone-100 pt-4">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-sm font-semibold text-stone-700">Atendimentos Registrados</h4>
+              <button onclick="carregarAtendimentos()" class="text-xs text-amber-700 hover:underline">Recarregar</button>
+            </div>
+            <div id="adminAtendimentosContainer" class="space-y-2 text-sm">
+              <p class="text-stone-400">Nenhum atendimento carregado.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_BASE = window.location.origin.startsWith("http") && window.location.port === "8000"
+      ? ""
+      : "http://localhost:8000";
+    document.getElementById("apiUrlLabel").textContent = API_BASE || window.location.origin;
+
+    const EVENTOS_CULTURAIS = [
+      {
+        id: 1,
+        titulo: "Roda de Samba & Memória do Bairro",
+        categoria: "Música",
+        data: "Sábado • 16h",
+        local: "Praça Central Comunitária",
+        resumo: "Encontro musical aberto com artistas locais e celebração da história do território."
+      },
+      {
+        id: 2,
+        titulo: "Oficina de Percussão e Ritmos Populares",
+        categoria: "Oficina",
+        data: "Domingo • 10h",
+        local: "Espaço Cultural Casa Viva",
+        resumo: "Prática introdutória de ritmos tradicionais aberta para iniciantes e jovens da comunidade."
+      },
+      {
+        id: 3,
+        titulo: "Roda de Conversa: Cultura, Ancestralidade e Juventude",
+        categoria: "Roda de Conversa",
+        data: "Quarta • 19h",
+        local: "Biblioteca Comunitária",
+        resumo: "Diálogo sobre iniciativas culturais, memória coletiva e projetos sociais."
+      },
+      {
+        id: 4,
+        titulo: "Feira de Sabores & Saberes Locais",
+        categoria: "Gastronomia",
+        data: "Próximo Sábado • 12h",
+        local: "Pátio do Centro Cultural",
+        resumo: "Culinária tradicional, artesanato e apresentações curtas ao longo da tarde."
+      }
+    ];
+
+    function showFeedback(message, isError = false) {
+      const el = document.getElementById("feedbackBanner");
+      el.textContent = message;
+      el.className = `mb-6 p-4 rounded-xl text-sm font-medium ${
+        isError ? "bg-rose-50 text-rose-800 border border-rose-200" : "bg-emerald-50 text-emerald-800 border border-emerald-200"
+      }`;
+      el.classList.remove("hidden");
+    }
+
+    function switchTab(tab) {
+      const views = {
+        vitrine: document.getElementById("viewVitrine"),
+        participante: document.getElementById("viewParticipante"),
+        admin: document.getElementById("viewAdmin"),
+      };
+      const tabs = {
+        vitrine: document.getElementById("tabVitrine"),
+        participante: document.getElementById("tabParticipante"),
+        admin: document.getElementById("tabAdmin"),
+      };
+      Object.keys(views).forEach((key) => {
+        views[key].classList.toggle("hidden", key !== tab);
+        tabs[key].className = key === tab
+          ? "px-4 py-2 rounded-lg text-sm font-medium bg-amber-600 text-white"
+          : "px-4 py-2 rounded-lg text-sm font-medium bg-stone-100 text-stone-700 hover:bg-stone-200";
+      });
+    }
+
+    function renderEventos() {
+      const termo = document.getElementById("buscaEvento").value.trim().toLowerCase();
+      const cat = document.getElementById("filtroCategoria").value;
+      const filtrados = EVENTOS_CULTURAIS.filter((ev) => {
+        const matchCat = cat === "todas" || ev.categoria === cat;
+        const matchTermo = !termo || ev.titulo.toLowerCase().includes(termo) || ev.resumo.toLowerCase().includes(termo);
+        return matchCat && matchTermo;
+      });
+
+      const grid = document.getElementById("gridEventos");
+      grid.innerHTML = filtrados.map((ev) => `
+        <article class="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 font-medium">${ev.categoria}</span>
+              <span class="text-stone-500">${ev.data}</span>
+            </div>
+            <h3 class="text-lg font-bold text-stone-900">${ev.titulo}</h3>
+            <p class="text-sm text-stone-600">${ev.resumo}</p>
+            <p class="text-xs text-stone-500 pt-1">Local: ${ev.local}</p>
+          </div>
+          <button onclick="demonstrarInteresseEvento('${ev.titulo.replace(/'/g, "\\'")}')" class="w-full py-2 px-4 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-medium">
+            Tenho interesse
+          </button>
+        </article>
+      `).join("") || '<p class="text-stone-500 col-span-full">Nenhum evento encontrado.</p>';
+    }
+
+    async function demonstrarInteresseEvento(tituloEvento) {
+      const idAtual = document.getElementById("iIdUsuario").value || document.getElementById("usuarioId").value;
+      document.getElementById("iDescricao").value = `Interesse no evento: ${tituloEvento}`;
+      switchTab("participante");
+      if (!idAtual) {
+        showFeedback(`Evento "${tituloEvento}" selecionado. Informe ou cadastre seu ID de usuário e clique em Enviar Interesse.`);
+        return;
+      }
+      try {
+        await requestApi("/usuarios/interesses", {
+          method: "POST",
+          body: JSON.stringify({ id_usuario: Number(idAtual), descricao: `Interesse no evento: ${tituloEvento}` }),
+        });
+        showFeedback(`Interesse em "${tituloEvento}" enviado para o usuário #${idAtual}.`);
+        carregarInteressesUsuario();
+      } catch (err) {
+        showFeedback(err.message, true);
+      }
+    }
+
+    async function requestApi(path, options = {}) {
+      const res = await fetch(`${API_BASE}${path}`, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options,
+      });
+      if (res.status === 204) return null;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detail = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || data);
+        throw new Error(detail || `Erro HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    function setUsuarioAtivo(id) {
+      document.getElementById("usuarioId").value = id;
+      document.getElementById("iIdUsuario").value = id;
+      document.getElementById("badgeUsuarioId").textContent = `ID ativo: #${id}`;
+    }
+
+    document.getElementById("formUsuario").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const payload = {
+          nome: document.getElementById("uNome").value.trim(),
+          email: document.getElementById("uEmail").value.trim(),
+          telefone: document.getElementById("uTelefone").value.trim(),
+          senha: document.getElementById("uSenha").value,
+          preferencias: document.getElementById("uPreferencias").value.trim(),
+        };
+        const res = await requestApi("/usuarios", { method: "POST", body: JSON.stringify(payload) });
+        if (res.id_usuario) setUsuarioAtivo(res.id_usuario);
+        showFeedback(`Usuário cadastrado (ID #${res.id_usuario}).`);
+      } catch (err) {
+        showFeedback(err.message, true);
+      }
+    });
+
+    async function atualizarUsuario() {
+      const id = document.getElementById("usuarioId").value || document.getElementById("iIdUsuario").value;
+      if (!id) return showFeedback("Informe um ID de usuário para atualizar.", true);
+      try {
+        const payload = {
+          nome: document.getElementById("uNome").value.trim(),
+          email: document.getElementById("uEmail").value.trim(),
+          telefone: document.getElementById("uTelefone").value.trim(),
+          senha: document.getElementById("uSenha").value || "123456",
+          preferencias: document.getElementById("uPreferencias").value.trim(),
+        };
+        await requestApi(`/usuarios/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+        setUsuarioAtivo(id);
+        showFeedback(`Usuário #${id} atualizado.`);
+      } catch (err) {
+        showFeedback(err.message, true);
+      }
+    }
+
+    async function excluirUsuario() {
+      const id = document.getElementById("usuarioId").value || document.getElementById("iIdUsuario").value;
+      if (!id) return showFeedback("Informe um ID de usuário para excluir.", true);
+      try {
+        await requestApi(`/usuarios/${id}`, { method: "DELETE" });
+        document.getElementById("usuarioId").value = "";
+        document.getElementById("badgeUsuarioId").textContent = "Sem ID ativo";
+        showFeedback(`Usuário #${id} excluído.`);
+      } catch (err) {
+        showFeedback(err.message, true);
+      }
+    }
+
+    document.getElementById("formInteresse").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const idUsuario = Number(document.getElementById("iIdUsuario").value);
+      const descricao = document.getElementById("iDescricao").value.trim();
+      try {
+        await requestApi("/usuarios/interesses", {
+          method: "POST",
+          body: JSON.stringify({ id_usuario: idUsuario, descricao }),
+        });
+        setUsuarioAtivo(idUsuario);
+        showFeedback("Interesse registrado com sucesso.");
+        carregarInteressesUsuario();
+      } catch (err) {
+        showFeedback(err.message, true);
+      }
+    });
+
+    async function carregarInteressesUsuario() {
+      const idUsuario = document.getElementById("iIdUsuario").value || document.getElementById("usuarioId").value;
+      if (!idUsuario) return;
+      const ul = document.getElementById("listaInteressesUsuario");
+      try {
+        const lista = await requestApi(`/usuarios/${idUsuario}/interesses`);
+        if (!Array.isArray(lista) || lista.length === 0) {
+          ul.innerHTML = '<li class="text-stone-400">Nenhum interesse encontrado.</li>';
+          return;
+        }
+        ul.innerHTML = lista.map((item) => `
+          <li class="flex items-center justify-between gap-2 p-3 rounded-xl bg-stone-50 border border-stone-200">
+            <div>
+              <span class="text-xs font-semibold text-stone-500">#${item.id}</span>
+              <p class="text-stone-800">${item.descricao}</p>
+            </div>
+            <button onclick="removerInteresse(${item.id})" class="text-xs px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100">
+              Remover
+            </button>
+          </li>
+        `).join("");
+      } catch (err) {
+        showFeedback(err.message, true);
+      }
+    }
+
+    async function removerInteresse(idInteresse) {
+      try {
+        await requestApi(`/usuarios/interesses/${idInteresse}`, { method: "DELETE" });
+        showFeedback(`Interesse #${idInteresse} removido.`);
+        carregarInteressesUsuario();
+      } catch (err) {
+        showFeedback(err.message, true);
+      }
+    }
+
+    document.getElementById("formLoginAdmin").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const admin = await requestApi("/admin/login", {
+          method: "POST",
+          body: JSON.stringify({
+            email: document.getElementById("admEmail").value.trim(),
+            senha: document.getElementById("admSenha").value,
+          }),
+        });
+        document.getElementById("atIdAdm").value = admin.id;
+        const badge = document.getElementById("adminSessaoBadge");
+        badge.textContent = `${admin.nome} (#${admin.id})`;
+        badge.className = "text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800";
+        showFeedback(`Login realizado: ${admin.nome}.`);
+        carregarTodosInteresses();
+        carregarAtendimentos();
+      } catch (err) {
+        showFeedback(err.message, true);
+      }
+    });
+
+    document.getElementById("formCriarAdmin").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await requestApi("/admin", {
+          method: "POST",
+          body: JSON.stringify({
+            nome: document.getElementById("novoAdmNome").value.trim(),
+            email: document.getElementById("novoAdmEmail").value.trim(),
+            senha: document.getElementById("novoAdmSenha").value,
+          }),
+        });
+        showFeedback(`Admin criado com ID #${res.id_admin}.`);
+      } catch (err) {
+        showFeedback(err.message, true);
+      }
+    });
+
+    function renderAdminInteresses(lista) {
+      const box = document.getElementById("adminInteressesContainer");
+      if (!Array.isArray(lista) || lista.length === 0) {
+        box.innerHTML = '<p class="text-stone-400">Nenhum interesse encontrado.</p>';
+        return;
+      }
+      box.innerHTML = lista.map((item) => `
+        <div class="p-3 rounded-xl border border-stone-200 bg-stone-50 flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold text-stone-500">Interesse #${item.id} • Usuário #${item.id_usuario}</p>
+            <p class="text-stone-800 mt-0.5">${item.descricao}</p>
+          </div>
+          <button onclick="document.getElementById('atIdInteressado').value = ${item.id}" class="text-xs px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100 shrink-0">
+            Selecionar
+          </button>
+        </div>
+      `).join("");
+    }
+
+    async function carregarTodosInteresses() {
+      try {
+        renderAdminInteresses(await requestApi("/admin/interesses"));
+      } catch (err) {
+        showFeedback(err.message, true);
+      }
+    }
+
+    async function buscarInteressePorNome() {
+      const nome = document.getElementById("filtroNomeInteresse").value.trim();
+      if (!nome) return carregarTodosInteresses();
+      try {
+        renderAdminInteresses(await requestApi(`/admin/interesses/nome/${encodeURIComponent(nome)}`));
+      } catch (err) {
+        showFeedback(err.message, true);
+      }
+    }
+
+    document.getElementById("formAtendimento").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await requestApi("/admin/atendimentos", {
+          method: "POST",
+          body: JSON.stringify({
+            id_adm: Number(document.getElementById("atIdAdm").value),
+            id_interessado: Number(document.getElementById("atIdInteressado").value),
+            status_atendimento: document.getElementById("atStatus").value,
+            resultado: document.getElementById("atResultado").value.trim(),
+          }),
+        });
+        showFeedback(`Atendimento #${res.id_atendimento} salvo.`);
+        carregarAtendimentos();
+      } catch (err) {
+        showFeedback(err.message, true);
+      }
+    });
+
+    async function carregarAtendimentos() {
+      const box = document.getElementById("adminAtendimentosContainer");
+      try {
+        const lista = await requestApi("/admin/atendimentos");
+        if (!Array.isArray(lista) || lista.length === 0) {
+          box.innerHTML = '<p class="text-stone-400">Nenhum atendimento registrado.</p>';
+          return;
+        }
+        box.innerHTML = lista.map((at) => `
+          <div class="p-3 rounded-xl border border-stone-200 bg-stone-50">
+            <div class="flex items-center justify-between text-xs text-stone-500">
+              <span>Atendimento #${at.id} • Interessado #${at.id_interessado} • Admin #${at.id_adm}</span>
+              <span class="font-semibold text-stone-800">${at.status_atendimento}</span>
+            </div>
+            <p class="text-stone-800 mt-1">${at.resultado}</p>
+          </div>
+        `).join("");
+      } catch (err) {
+        showFeedback(err.message, true);
+      }
+    }
+
+    renderEventos();
+  </script>
+</body>
+</html>
